@@ -2,7 +2,7 @@ name: Update jobs
 
 on:
   schedule:
-    - cron: "15 */4 * * *"   # every 4 hours
+    - cron: "15 */2 * * *"   # every 2 hours
   workflow_dispatch: {}        # "Run workflow" button for a manual refresh
   push:
     branches: [main]
@@ -18,7 +18,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

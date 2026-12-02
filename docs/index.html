@@ -102,6 +102,7 @@ h2{font-size:17px;margin:0 0 4px}
     <input class="search" id="q" type="search" placeholder="Search title, company, city, skill…" autocomplete="off">
     <div class="chips" id="regionChips"></div>
     <div class="chips" id="moreChips"></div>
+    <div class="chips" id="timeChips"></div>
   </div>
 </header>
 
@@ -126,7 +127,7 @@ h2{font-size:17px;margin:0 0 4px}
     </div>
     <div class="card">
       <h2>About the filters</h2>
-      <div class="note">Shows only DevOps, SRE, Cloud, Platform and Infra roles that are not Senior, Lead, Staff or Manager, and that ask for 2 years or less, or don't say. Postings older than 30 days are dropped. The list refreshes every 4 hours. Match % = how many skills from your resume (AWS, Azure, K8s, Terraform, Jenkins, ArgoCD, Helm, Prometheus…) appear in the posting.</div>
+      <div class="note">Shows only DevOps, SRE, Cloud, Platform and Infra roles that are not Senior, Lead, Staff or Manager, and that ask for 2 years or less, or don't say. Postings older than 14 days are dropped. The list refreshes every 2 hours. Sources: LinkedIn, Instahyre, Indian startup careers pages (Swiggy, Freshworks, Paytm, Meesho, Zeta, PocketFM…), Himalayas, Remotive, RemoteOK, Jobicy, Arbeitnow. Match % = how many skills from your resume (AWS, Azure, K8s, Terraform, Jenkins, ArgoCD, Helm, Prometheus…) appear in the posting.</div>
     </div>
   </section>
 </main>
@@ -148,8 +149,11 @@ h2{font-size:17px;margin:0 0 4px}
   let applied = store.get("applied", {});   // id -> {job, at, status}
   let hidden = store.get("hidden", {});     // id -> true
   let profile = store.get("profile", {});
-  let state = { region: "All", sort: "match", hideApplied: true, juniorOnly: false, q: "", tab: "jobs" };
-  Object.assign(state, store.get("prefs", {}), { tab: "jobs", q: "" });
+  let state = { region: "All", sort: "new", hideApplied: true, juniorOnly: false, startupOnly: false, within: 0, q: "", tab: "jobs" };
+  Object.assign(state, store.get("prefs2", {}), { tab: "jobs", q: "" });
+  // "NEW" = first spotted after your previous visit
+  const prevVisit = store.get("lastVisit", null);
+  store.set("lastVisit", new Date().toISOString());
   let data = { jobs: [] };
 
   const $ = s => document.querySelector(s);
@@ -159,7 +163,8 @@ h2{font-size:17px;margin:0 0 4px}
     const d = (Date.now() - new Date(iso)) / 864e5;
     if (d < 1) return "today"; if (d < 2) return "yesterday"; return Math.floor(d) + "d ago";
   };
-  const savePrefs = () => store.set("prefs", { region: state.region, sort: state.sort, hideApplied: state.hideApplied, juniorOnly: state.juniorOnly });
+  const savePrefs = () => store.set("prefs2", { region: state.region, sort: state.sort, hideApplied: state.hideApplied, juniorOnly: state.juniorOnly, startupOnly: state.startupOnly, within: state.within });
+  const isNew = j => prevVisit && j.first_seen && j.first_seen > prevVisit;
 
   // ---------- data ----------
   async function load(force) {
@@ -181,16 +186,21 @@ h2{font-size:17px;margin:0 0 4px}
     $("#regionChips").innerHTML = ["All", "India", "Remote", "Abroad"].map(r =>
       `<button class="chip ${state.region === r ? "on" : ""}" data-region="${r}">${r === "India" ? "🇮🇳 " : r === "Remote" ? "🌍 " : r === "Abroad" ? "✈️ " : ""}${r} · ${counts[r]}</button>`).join("");
     $("#moreChips").innerHTML =
-      `<button class="chip ${state.sort === "match" ? "on" : ""}" data-sort="match">Best match</button>
+      `<button class="chip ${state.startupOnly ? "on" : ""}" data-toggle="startupOnly">🚀 Startups</button>
        <button class="chip ${state.sort === "new" ? "on" : ""}" data-sort="new">Newest</button>
+       <button class="chip ${state.sort === "match" ? "on" : ""}" data-sort="match">Best match</button>
        <button class="chip ${state.juniorOnly ? "on" : ""}" data-toggle="juniorOnly">Exp. confirmed ≤2y</button>
        <button class="chip ${state.hideApplied ? "on" : ""}" data-toggle="hideApplied">Hide applied</button>`;
+    $("#timeChips").innerHTML = [[0, "Any time"], [1, "Last 24h"], [3, "Last 3 days"], [7, "Last 7 days"]].map(([d, l]) =>
+      `<button class="chip ${state.within === d ? "on" : ""}" data-within="${d}">${l}</button>`).join("");
   }
   function visibleBase() {
     const q = state.q.toLowerCase().trim();
     return data.jobs.filter(j => !hidden[j.id]
       && !(state.hideApplied && applied[j.id])
       && !(state.juniorOnly && j.years == null && !j.junior)
+      && !(state.startupOnly && !j.startup)
+      && !(state.within && (Date.now() - new Date(j.posted)) / 864e5 > state.within)
       && (!q || (j.title + " " + j.company + " " + j.location + " " + j.skills.join(" ")).toLowerCase().includes(q)));
   }
   function expTag(j) {
@@ -206,8 +216,10 @@ h2{font-size:17px;margin:0 0 4px}
         <div class="score">${j.score}%<small>match</small></div>
       </div>
       <div class="meta">
+        ${isNew(j) ? `<span class="tag exp">NEW</span>` : ""}
         <span class="tag ${j.region.toLowerCase()}">${j.region}</span>${expTag(j)}
-        ${j.posted ? `<span class="tag">${ago(j.posted)}</span>` : ""}
+        ${j.startup ? `<span class="tag india">🚀 Startup</span>` : ""}
+        ${j.posted ? `<span class="tag">${j.dated === false ? "spotted " : ""}${ago(j.posted)}</span>` : ""}
         ${j.salary ? `<span class="tag">${esc(j.salary)}</span>` : ""}
         <span class="tag">${esc(j.source)}</span>
       </div>
@@ -224,9 +236,11 @@ h2{font-size:17px;margin:0 0 4px}
   function renderJobs() {
     chips();
     let list = visibleBase().filter(j => state.region === "All" || j.region === state.region);
-    if (state.sort === "new") list = [...list].sort((a, b) => (b.posted || "").localeCompare(a.posted || ""));
+    list = [...list].sort(state.sort === "new"
+      ? (a, b) => (b.posted || "").localeCompare(a.posted || "") || b.score - a.score
+      : (a, b) => b.score - a.score || (b.posted || "").localeCompare(a.posted || ""));
     $("#list").innerHTML = list.length ? list.map(card).join("")
-      : `<div class="empty">No jobs match these filters.<br>New jobs are added every 4 hours.</div>`;
+      : `<div class="empty">No jobs match these filters.<br>New jobs are added every 2 hours.</div>`;
   }
 
   // ---------- applied tab ----------
@@ -306,10 +320,11 @@ h2{font-size:17px;margin:0 0 4px}
   }
 
   document.addEventListener("click", async e => {
-    const t = e.target.closest("[data-region],[data-sort],[data-toggle],[data-apply],[data-more],[data-hide],[data-unapply],[data-copy],nav button,#refresh,#shareResume");
+    const t = e.target.closest("[data-region],[data-sort],[data-within],[data-toggle],[data-apply],[data-more],[data-hide],[data-unapply],[data-copy],nav button,#refresh,#shareResume");
     if (!t) return;
     const d = t.dataset;
     if (d.region) { state.region = d.region; savePrefs(); renderJobs(); }
+    else if (d.within) { state.within = +d.within; savePrefs(); renderJobs(); }
     else if (d.sort) { state.sort = d.sort; savePrefs(); renderJobs(); }
     else if (d.toggle) { state[d.toggle] = !state[d.toggle]; savePrefs(); renderJobs(); }
     else if (d.apply) {

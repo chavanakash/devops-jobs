@@ -1,5 +1,5 @@
 // App shell cached for instant/offline open; jobs.json is network-first so lists stay fresh.
-const CACHE = "devops-jobs-v1";
+const CACHE = "devops-jobs-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

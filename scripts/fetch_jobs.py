@@ -5,6 +5,7 @@ Writes docs/jobs.json, which the iPhone web app (docs/index.html) reads.
 Standard library only, so it runs in GitHub Actions with no installs.
 """
 import concurrent.futures as cf
+import hashlib
 import datetime as dt
 import html
 import json
@@ -13,11 +14,12 @@ import re
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 
 UA = "Mozilla/5.0 (compatible; DevOpsJobFeed/1.0)"
 OUT = os.path.join(os.path.dirname(__file__), "..", "docs", "jobs.json")
-MAX_AGE_DAYS = 30
+MAX_AGE_DAYS = 14   # only fresh postings
 MAX_YEARS = 2
 
 # ---------- what counts as a relevant job ----------
@@ -148,8 +150,8 @@ def iso(d):
         return None
 
 
-def job(source, title, company, location, url, posted, desc_html, salary=None):
-    return {
+def job(source, title, company, location, url, posted, desc_html, salary=None, startup=False, skills_text=None):
+    return {"startup": startup, "_skills_text": skills_text,
         "source": source, "title": (title or "").strip(), "company": (company or "").strip(),
         "location": (location or "").strip() or "Not specified", "url": url,
         "posted": iso(posted), "_desc": strip_html(desc_html), "salary": salary,
@@ -213,23 +215,40 @@ def src_himalayas(q):
     return out
 
 
-GREENHOUSE = ["groww", "druva", "gitlab", "datadog", "cloudflare", "mongodb", "elastic", "databricks",
+# Indian startups / product companies (verified to have public job feeds)
+IN_GREENHOUSE = ["groww", "druva", "slice", "inmobi", "glance", "observeai", "sigmoid", "truecaller", "clear", "porter"]
+IN_LEVER = ["cred", "zeta", "paytm", "meesho", "mindtickle", "fi", "porter", "pocketfm", "fampay", "hevodata"]
+IN_ASHBY = ["sarvam", "scaler", "signoz", "bureau", "navi", "spotdraft", "atlan", "leap", "headout"]
+IN_SMARTRECRUITERS = ["swiggy", "freshworks", "unacademy", "ixigo", "shipsy", "upstox", "cars24", "whatfix",
+                      "lendingkart", "interviewbit", "mindtickle"]
+NAMES = {"fi": "Fi Money", "hevodata": "Hevo Data", "pocketfm": "Pocket FM", "fampay": "FamPay", "signoz": "SigNoz",
+         "spotdraft": "SpotDraft", "observeai": "Observe.AI", "inmobi": "InMobi", "clear": "Clear (ClearTax)",
+         "cars24": "CARS24", "interviewbit": "InterviewBit", "leap": "Leap", "sarvam": "Sarvam AI"}
+STARTUPS = set(IN_GREENHOUSE + IN_LEVER + IN_ASHBY + IN_SMARTRECRUITERS)
+
+
+def cname(slug):
+    return NAMES.get(slug, slug.capitalize())
+
+
+GLOBAL_GREENHOUSE = ["gitlab", "gitlab", "datadog", "cloudflare", "mongodb", "elastic", "databricks",
               "twilio", "okta", "zscaler", "rubrik", "hackerrank", "stripe", "coinbase", "airbnb",
               "dropbox", "figma", "grafanalabs", "canonical", "toast", "sumologic", "newrelic", "pagerduty"]
-LEVER = ["cred", "zeta", "paytm", "meesho", "spotify", "mindtickle"]
-ASHBY = ["sarvam", "notion", "linear", "supabase", "ramp"]
+GREENHOUSE = IN_GREENHOUSE + [b for b in GLOBAL_GREENHOUSE if b not in IN_GREENHOUSE]
+LEVER = IN_LEVER + ["spotify"]
+ASHBY = IN_ASHBY + ["notion", "linear", "supabase", "ramp"]
 
 
 def src_greenhouse(board):
     d = get(f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true", timeout=40)
-    name = board.capitalize()
+    name = cname(board)
     out = []
     for j in d.get("jobs", []):
         if not TITLE_INCLUDE.search(j.get("title", "")):
             continue  # skip early: these boards are big
         out.append(job("Careers page", j["title"], j.get("company_name") or name,
                        (j.get("location") or {}).get("name"), j["absolute_url"],
-                       j.get("first_published") or j.get("updated_at"), j.get("content")))
+                       j.get("first_published") or j.get("updated_at"), j.get("content"), startup=board in STARTUPS))
     return out
 
 
@@ -241,9 +260,10 @@ def src_lever(company):
             continue
         desc = (j.get("description") or "") + " ".join(
             (l.get("text", "") + " " + l.get("content", "")) for l in j.get("lists", [])) + (j.get("additional") or "")
-        out.append(job("Careers page", j["text"], company.capitalize(),
+        out.append(job("Careers page", j["text"], cname(company),
                        (j.get("categories") or {}).get("location"),
-                       j.get("applyUrl") or j.get("hostedUrl"), j.get("createdAt"), desc))
+                       j.get("applyUrl") or j.get("hostedUrl"), j.get("createdAt"), desc,
+                       startup=company in STARTUPS))
     return out
 
 
@@ -256,9 +276,125 @@ def src_ashby(board):
         loc = j.get("location") or ""
         if j.get("isRemote"):
             loc += " (Remote)"
-        out.append(job("Careers page", j["title"], board.capitalize(), loc,
+        out.append(job("Careers page", j["title"], cname(board), loc,
                        j.get("applyUrl") or j.get("jobUrl"), j.get("publishedAt"),
-                       j.get("descriptionHtml") or j.get("descriptionPlain")))
+                       j.get("descriptionHtml") or j.get("descriptionPlain"), startup=board in STARTUPS))
+    return out
+
+
+def src_smartrecruiters(company):
+    d = get(f"https://api.smartrecruiters.com/v1/companies/{company}/postings?limit=100")
+    out = []
+    for j in d.get("content", []):
+        if not TITLE_INCLUDE.search(j.get("name", "")) or TITLE_EXCLUDE.search(j.get("name", "")):
+            continue
+        det = get(f"https://api.smartrecruiters.com/v1/companies/{company}/postings/{j['id']}")
+        secs = (det.get("jobAd") or {}).get("sections") or {}
+        desc = " ".join((v or {}).get("text", "") for v in secs.values())
+        loc = j.get("location") or {}
+        loc = ", ".join(x for x in (loc.get("city"), loc.get("country", "").upper()) if x)
+        if (j.get("location") or {}).get("country", "").lower() == "in":
+            loc = loc.replace("IN", "India")
+        out.append(job("Careers page", j["name"], (j.get("company") or {}).get("name") or cname(company), loc,
+                       det.get("applyUrl") or f"https://jobs.smartrecruiters.com/{company}/{j['id']}",
+                       j.get("releasedDate"), desc, startup=True))
+    return out
+
+
+# ---------- LinkedIn (public guest job search, no login) ----------
+LI_HDR = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+                        "(KHTML, like Gecko) Chrome/130.0 Safari/537.36", "Accept-Language": "en-US,en;q=0.9"}
+LI_SEARCHES = (
+    [("India", q, 4) for q in ("devops engineer", "site reliability engineer", "cloud engineer",
+                                "platform engineer", "devsecops", "kubernetes")]
+    + [(loc, "devops engineer", 1) for loc in ("United Arab Emirates", "Singapore", "Germany", "Netherlands",
+                                                "United Kingdom", "Ireland", "Australia")]
+)
+
+
+def get_text(url, headers, timeout=25):
+    req = urllib.request.Request(url, headers=headers)
+    for i in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or i == 2:
+                raise
+            time.sleep(30 * (i + 1))  # rate limited: back off and retry
+
+
+def src_linkedin():
+    """Past-7-days, Entry level + Associate, newest first. Polite: sequential with pauses."""
+    cards = {}
+    for loc, q, pages in LI_SEARCHES:
+        for p in range(pages):
+            url = ("https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?"
+                   + urllib.parse.urlencode({"keywords": q, "location": loc, "f_TPR": "r604800",
+                                             "f_E": "2,3", "sortBy": "DD", "start": p * 10}))
+            try:
+                html_ = get_text(url, LI_HDR)
+            except Exception as e:
+                print(f"[warn] linkedin {loc}/{q}/{p}: {e}", file=sys.stderr)
+                time.sleep(5)
+                continue
+            found = 0
+            for c in html_.split("<li>")[1:]:
+                m = re.search(r"jobPosting:(\d+)", c)
+                t = re.search(r'base-search-card__title">\s*(.*?)\s*</h3>', c, re.S)
+                if not (m and t):
+                    continue
+                found += 1
+                co = re.search(r'base-search-card__subtitle">.*?>\s*(.*?)\s*</a>', c, re.S)
+                lo = re.search(r'job-search-card__location">\s*(.*?)\s*</span>', c, re.S)
+                da = re.search(r'datetime="([\d-]+)"', c)
+                cards[m.group(1)] = {"title": html.unescape(t.group(1)), "company": html.unescape(co.group(1)) if co else "",
+                                     "location": html.unescape(lo.group(1)) if lo else loc, "date": da.group(1) if da else None}
+            time.sleep(2.5)
+            if found < 10:
+                break
+    # fetch descriptions (for experience + skill matching) only for relevant titles
+    out, fetched = [], 0
+    for jid, c in cards.items():
+        if not TITLE_INCLUDE.search(c["title"]) or TITLE_EXCLUDE.search(c["title"]):
+            continue
+        desc = ""
+        fetched += 1
+        if fetched > 90:  # cap detail requests to stay under LinkedIn's rate limit
+            out.append(job("LinkedIn", c["title"], c["company"], c["location"],
+                           f"https://www.linkedin.com/jobs/view/{jid}", c["date"], "", skills_text=c["title"]))
+            continue
+        try:
+            page = get_text(f"https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{jid}", LI_HDR)
+            m = re.search(r'show-more-less-html__markup[^>]*>(.*?)</div>', page, re.S)
+            desc = m.group(1) if m else ""
+            time.sleep(2)
+        except Exception:
+            time.sleep(4)
+        out.append(job("LinkedIn", c["title"], c["company"], c["location"],
+                       f"https://www.linkedin.com/jobs/view/{jid}", c["date"], desc,
+                       skills_text=None if desc else c["title"]))
+    return out
+
+
+# ---------- Instahyre (Indian startup-heavy job site, public search API) ----------
+def src_instahyre():
+    out = []
+    for skill in ("devops", "kubernetes", "terraform", "site reliability", "aws"):
+        for off in (0, 35, 70):
+            url = ("https://www.instahyre.com/api/v1/job_search?"
+                   + urllib.parse.urlencode({"skills": skill, "years": 1, "limit": 35, "offset": off}))
+            d = get(url)
+            for j in d.get("objects", []):
+                e = j.get("employer") or {}
+                small = (e.get("employee_count") or 10**6) <= 1000 or (e.get("company_founded") or 0) >= 2012
+                kw = " ".join(j.get("keywords") or [])
+                out.append(job("Instahyre", j.get("title"), e.get("company_name"), (j.get("locations") or "India"),
+                               j.get("public_url"), None,
+                               (e.get("instahyre_note") or "") + " Skills: " + kw,
+                               startup=small, skills_text=kw + " " + (j.get("title") or "")))
+            if not d.get("meta", {}).get("next"):
+                break
     return out
 
 
@@ -296,6 +432,10 @@ def all_sources():
         tasks[f"greenhouse:{b}"] = (lambda b=b: src_greenhouse(b))
     for c in LEVER:
         tasks[f"lever:{c}"] = (lambda c=c: src_lever(c))
+    for c in IN_SMARTRECRUITERS:
+        tasks[f"smartrecruiters:{c}"] = (lambda c=c: src_smartrecruiters(c))
+    tasks["LinkedIn"] = src_linkedin
+    tasks["Instahyre"] = src_instahyre
     for b in ASHBY:
         tasks[f"ashby:{b}"] = (lambda b=b: src_ashby(b))
     jobs, status = [], {}
@@ -323,46 +463,63 @@ def region(loc, desc):
     return "Abroad"  # includes "Remote – <specific country>"
 
 
+def load_first_seen():
+    """id -> first time we saw the job, kept across runs so 'NEW' badges and undated jobs work."""
+    try:
+        with open(OUT) as f:
+            return {j["id"]: j.get("first_seen") for j in json.load(f).get("jobs", []) if j.get("first_seen")}
+    except Exception:
+        return {}
+
+
 def process(raw):
     now = dt.datetime.now(dt.timezone.utc)
+    first_seen = load_first_seen()
     seen, out = set(), []
     for j in raw:
         t = j["title"]
         if not t or not j["url"] or not TITLE_INCLUDE.search(t) or TITLE_EXCLUDE.search(t):
             continue
-        if j["posted"]:
-            age = (now - dt.datetime.fromisoformat(j["posted"])).days
-            if age > MAX_AGE_DAYS:
-                continue
+        key = (re.sub(r"\W+", "", j["company"].lower()), re.sub(r"\W+", "", t.lower()), j["location"].lower()[:20])
+        jid = hashlib.md5("|".join(key).encode()).hexdigest()[:12]
+        j["first_seen"] = first_seen.get(jid) or now.isoformat()
+        j["dated"] = bool(j["posted"])
+        if not j["posted"]:
+            j["posted"] = j["first_seen"]  # undated sources (Instahyre): use when we first saw it
+        if (now - dt.datetime.fromisoformat(j["posted"])).days > MAX_AGE_DAYS:
+            continue
         desc = j.pop("_desc")
-        if not is_english(desc):
+        skills_text = j.pop("_skills_text")
+        if desc and len(desc) > 300 and not is_english(desc):
             continue
         yrs = required_years(desc)
         if yrs is not None and yrs > MAX_YEARS:
             continue
-        key = (re.sub(r"\W+", "", j["company"].lower()), re.sub(r"\W+", "", t.lower()), j["location"].lower()[:20])
         if key in seen:
             continue
         seen.add(key)
-        matched = [k for k, rx in SKILL_RX.items() if rx.search(desc) or rx.search(t)]
+        text = (skills_text or desc) + " " + t
+        matched = [k for k, rx in SKILL_RX.items() if rx.search(text)]
         score = round(100 * len(matched) / 9)  # ~9 skills matched = a near-perfect DevOps fit
+        if skills_text and not desc.strip():
+            score = max(score, 50)  # no description available: neutral score, title already matched
         if JUNIOR_HINT.search(t):
             score += 10
         if yrs is not None:
             score += 5  # explicitly within range beats unknown
         j.update({
-            "id": f"{abs(hash(key)) % 10**10}",
+            "id": jid,
             "region": region(j["location"], desc),
             "years": yrs,
             "skills": matched,
             "score": min(score, 100),
             "junior": bool(JUNIOR_HINT.search(t)),
-            "summary": desc[:600],
+            "summary": desc[:600] or "Open the posting for the full description.",
         })
         if j["score"] < 20:
             continue  # barely mentions any of your skills
         out.append(j)
-    out.sort(key=lambda x: (x["score"], x["posted"] or ""), reverse=True)
+    out.sort(key=lambda x: (x["posted"] or "", x["score"]), reverse=True)  # newest first
     return out
 
 

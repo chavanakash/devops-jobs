@@ -7,10 +7,10 @@ skills on my resume.
 ## How it works
 
 ```
-GitHub Actions (every 4h) ──► scripts/fetch_jobs.py ──► docs/jobs.json ──► GitHub Pages ──► iPhone home-screen app
+GitHub Actions (every 2h) ──► scripts/fetch_jobs.py ──► docs/jobs.json ──► GitHub Pages ──► iPhone home-screen app
 ```
 
-**Sources** (all free, official public APIs): Remotive, RemoteOK, Jobicy, Arbeitnow, Himalayas,
+**Sources:** LinkedIn (public guest job search), Instahyre, 40+ Indian startup careers pages (Swiggy, Freshworks, Paytm, Meesho, Zeta, PocketFM, Hevo, Sarvam, InMobi, Truecaller…), Remotive, RemoteOK, Jobicy, Arbeitnow, Himalayas,
 company careers boards on Greenhouse / Lever / Ashby (Zeta, Zscaler, Okta, MongoDB, Databricks,
 GitLab, Paytm, Meesho, Groww, …), and optionally Adzuna (needs a free key, adds lots of India jobs).
 
