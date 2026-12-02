@@ -1,0 +1,40 @@
+name: Update jobs
+
+on:
+  schedule:
+    - cron: "15 */4 * * *"   # every 4 hours
+  workflow_dispatch: {}        # "Run workflow" button for a manual refresh
+  push:
+    branches: [main]
+    paths: ["scripts/**", ".github/workflows/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-jobs
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch and filter jobs
+        env:
+          # Optional: free key from https://developer.adzuna.com adds many more India jobs
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+        run: python scripts/fetch_jobs.py
+      - name: Commit updated jobs.json
+        run: |
+          git config user.name "jobs-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/jobs.json
+          git diff --cached --quiet && echo "No changes" && exit 0
+          git commit -m "Update jobs $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push

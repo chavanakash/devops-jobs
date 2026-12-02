@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DevOps Jobs</title>
+<meta name="description" content="DevOps, SRE and Cloud jobs for 0–2 years experience — India and abroad.">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DevOps Jobs">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --bg:#f4f5f8;--card:#fff;--text:#0f172a;--muted:#64748b;--line:#e5e7eb;
+  --accent:#4f46e5;--accent-2:#4338ca;--accent-soft:#eef2ff;
+  --ok:#059669;--ok-soft:#ecfdf5;--warn:#b45309;--warn-soft:#fffbeb;--bad:#dc2626;
+  --chip:#f1f5f9;--shadow:0 1px 2px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.05);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0b0f19;--card:#151b2b;--text:#e8ecf4;--muted:#94a3b8;--line:#253047;
+    --accent:#818cf8;--accent-2:#a5b4fc;--accent-soft:#1e2340;--ok:#34d399;--ok-soft:#0f2a22;
+    --warn:#fbbf24;--warn-soft:#2b2312;--chip:#1e2638;--shadow:none}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);
+  padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;border-bottom:1px solid var(--line)}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.row{display:flex;gap:8px;align-items:center}
+.search{flex:1;margin-top:10px;border:1px solid var(--line);background:var(--card);color:var(--text);
+  border-radius:12px;padding:10px 12px;font-size:16px;width:100%}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;
+  padding:6px 12px;font-size:14px;font-weight:500}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+main{padding:12px 16px calc(90px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow);
+  border:1px solid var(--line)}
+.top{display:flex;justify-content:space-between;gap:10px}
+.title{font-weight:650;font-size:16px;line-height:1.3}
+.company{color:var(--muted);font-size:14px;margin-top:2px}
+.score{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;
+  font-weight:700;font-size:14px;background:var(--accent-soft);color:var(--accent)}
+.score small{display:block;font-size:9px;font-weight:600;opacity:.8;margin-top:-4px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tag{font-size:12px;padding:3px 8px;border-radius:999px;background:var(--chip);color:var(--muted)}
+.tag.india{background:#fff1e6;color:#c2410c}.tag.remote{background:var(--ok-soft);color:var(--ok)}
+.tag.abroad{background:var(--accent-soft);color:var(--accent)}
+.tag.exp{background:var(--ok-soft);color:var(--ok);font-weight:600}
+.tag.expq{background:var(--warn-soft);color:var(--warn)}
+@media (prefers-color-scheme:dark){.tag.india{background:#2c1a0e;color:#fb923c}}
+.skills{font-size:12px;color:var(--muted);margin-top:8px}
+.skills b{color:var(--text);font-weight:600}
+.desc{font-size:13px;color:var(--muted);margin-top:10px;white-space:pre-line;display:none;
+  max-height:260px;overflow:auto;border-top:1px solid var(--line);padding-top:10px}
+.card.open .desc{display:block}
+.actions{display:flex;gap:8px;margin-top:12px}
+.btn{border:0;border-radius:12px;padding:11px 14px;font-size:15px;font-weight:600;
+  background:var(--chip);color:var(--text);text-decoration:none;text-align:center}
+.btn.primary{flex:1;background:var(--accent);color:#fff}
+.btn.primary:active{background:var(--accent-2)}
+.btn.done{flex:1;background:var(--ok-soft);color:var(--ok)}
+.empty{text-align:center;color:var(--muted);padding:50px 20px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;justify-content:space-around;
+  background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-top:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+nav button{background:none;border:0;color:var(--muted);font-size:11px;font-weight:600;display:flex;
+  flex-direction:column;align-items:center;gap:3px;min-width:80px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--accent)}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9;
+  background:#0f172a;color:#fff;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;
+  align-items:center;transform:translateY(150%);transition:transform .25s;font-size:14px;max-width:688px;margin:0 auto}
+.toast.show{transform:none}
+.toast button{background:none;border:0;color:#a5b4fc;font-weight:700;font-size:14px}
+label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px;font-weight:600}
+input[type=text],input[type=email],input[type=tel],input[type=url]{width:100%;border:1px solid var(--line);
+  background:var(--bg);color:var(--text);border-radius:10px;padding:10px 12px;font-size:16px}
+.field{display:flex;gap:8px}.field input{flex:1}
+.copy{flex:none;border:0;border-radius:10px;padding:0 14px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+.note{font-size:13px;color:var(--muted)}
+.status{font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:8px;padding:6px}
+h2{font-size:17px;margin:0 0 4px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="row" style="justify-content:space-between">
+    <div><h1 id="hTitle">DevOps Jobs</h1><div class="sub" id="sub">Loading…</div></div>
+    <button class="chip" id="refresh" aria-label="Refresh">↻</button>
+  </div>
+  <div id="jobControls">
+    <input class="search" id="q" type="search" placeholder="Search title, company, city, skill…" autocomplete="off">
+    <div class="chips" id="regionChips"></div>
+    <div class="chips" id="moreChips"></div>
+  </div>
+</header>
+
+<main>
+  <section id="tab-jobs"><div id="list"></div></section>
+  <section id="tab-applied" class="hidden"><div id="appliedList"></div></section>
+  <section id="tab-profile" class="hidden">
+    <div class="card">
+      <h2>Your apply kit</h2>
+      <div class="note">Saved only on this iPhone, never uploaded. Tap <b>Copy</b> to paste into an application form.</div>
+      <div id="profileFields"></div>
+    </div>
+    <div class="card">
+      <h2>Resume PDF</h2>
+      <div class="note" id="resumeState">No resume added yet.</div>
+      <div class="actions">
+        <label class="btn" style="margin:0;flex:1;font-size:15px;color:var(--text)">Choose PDF
+          <input id="resumeFile" type="file" accept="application/pdf" class="hidden"></label>
+        <button class="btn primary" id="shareResume">Share / Send</button>
+      </div>
+      <div class="note" style="margin-top:8px">Most application forms have an upload button that opens Files on your iPhone. Keep the PDF in Files or iCloud Drive and pick it from there.</div>
+    </div>
+    <div class="card">
+      <h2>About the filters</h2>
+      <div class="note">Shows only DevOps, SRE, Cloud, Platform and Infra roles that are not Senior, Lead, Staff or Manager, and that ask for 2 years or less, or don't say. Postings older than 30 days are dropped. The list refreshes every 4 hours. Match % = how many skills from your resume (AWS, Azure, K8s, Terraform, Jenkins, ArgoCD, Helm, Prometheus…) appear in the posting.</div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-tab="jobs" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Jobs</button>
+  <button data-tab="applied"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>Applied</button>
+  <button data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile</button>
+</nav>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn"></button></div>
+
+<script>
+(() => {
+  // ---------- storage (wrapped: private mode / cleared data must not break the app) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+  let applied = store.get("applied", {});   // id -> {job, at, status}
+  let hidden = store.get("hidden", {});     // id -> true
+  let profile = store.get("profile", {});
+  let state = { region: "All", sort: "match", hideApplied: true, juniorOnly: false, q: "", tab: "jobs" };
+  Object.assign(state, store.get("prefs", {}), { tab: "jobs", q: "" });
+  let data = { jobs: [] };
+
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ago = iso => {
+    if (!iso) return "";
+    const d = (Date.now() - new Date(iso)) / 864e5;
+    if (d < 1) return "today"; if (d < 2) return "yesterday"; return Math.floor(d) + "d ago";
+  };
+  const savePrefs = () => store.set("prefs", { region: state.region, sort: state.sort, hideApplied: state.hideApplied, juniorOnly: state.juniorOnly });
+
+  // ---------- data ----------
+  async function load(force) {
+    $("#sub").textContent = "Loading…";
+    try {
+      const r = await fetch("jobs.json" + (force ? "?t=" + Date.now() : ""), { cache: force ? "reload" : "default" });
+      data = await r.json();
+      store.set("cache", data);
+    } catch {
+      data = store.get("cache", { jobs: [] });
+    }
+    render();
+  }
+
+  // ---------- jobs tab ----------
+  function chips() {
+    const counts = { All: 0, India: 0, Remote: 0, Abroad: 0 };
+    for (const j of visibleBase()) { counts.All++; counts[j.region]++; }
+    $("#regionChips").innerHTML = ["All", "India", "Remote", "Abroad"].map(r =>
+      `<button class="chip ${state.region === r ? "on" : ""}" data-region="${r}">${r === "India" ? "🇮🇳 " : r === "Remote" ? "🌍 " : r === "Abroad" ? "✈️ " : ""}${r} · ${counts[r]}</button>`).join("");
+    $("#moreChips").innerHTML =
+      `<button class="chip ${state.sort === "match" ? "on" : ""}" data-sort="match">Best match</button>
+       <button class="chip ${state.sort === "new" ? "on" : ""}" data-sort="new">Newest</button>
+       <button class="chip ${state.juniorOnly ? "on" : ""}" data-toggle="juniorOnly">Exp. confirmed ≤2y</button>
+       <button class="chip ${state.hideApplied ? "on" : ""}" data-toggle="hideApplied">Hide applied</button>`;
+  }
+  function visibleBase() {
+    const q = state.q.toLowerCase().trim();
+    return data.jobs.filter(j => !hidden[j.id]
+      && !(state.hideApplied && applied[j.id])
+      && !(state.juniorOnly && j.years == null && !j.junior)
+      && (!q || (j.title + " " + j.company + " " + j.location + " " + j.skills.join(" ")).toLowerCase().includes(q)));
+  }
+  function expTag(j) {
+    if (j.years != null) return `<span class="tag exp">${j.years === 0 ? "Fresher OK" : "Needs " + j.years + "+ yr" + (j.years > 1 ? "s" : "")}</span>`;
+    if (j.junior) return `<span class="tag exp">Junior role</span>`;
+    return `<span class="tag expq">Exp. not stated</span>`;
+  }
+  function card(j) {
+    const done = applied[j.id];
+    return `<article class="card" data-id="${esc(j.id)}">
+      <div class="top">
+        <div><div class="title">${esc(j.title)}</div><div class="company">${esc(j.company)} · ${esc(j.location)}</div></div>
+        <div class="score">${j.score}%<small>match</small></div>
+      </div>
+      <div class="meta">
+        <span class="tag ${j.region.toLowerCase()}">${j.region}</span>${expTag(j)}
+        ${j.posted ? `<span class="tag">${ago(j.posted)}</span>` : ""}
+        ${j.salary ? `<span class="tag">${esc(j.salary)}</span>` : ""}
+        <span class="tag">${esc(j.source)}</span>
+      </div>
+      ${j.skills.length ? `<div class="skills">Your skills: <b>${j.skills.map(esc).join(" · ")}</b></div>` : ""}
+      <div class="desc">${esc(j.summary)}${j.summary.length >= 600 ? "…" : ""}</div>
+      <div class="actions">
+        ${done ? `<a class="btn done" href="${esc(j.url)}" target="_blank" rel="noopener">✓ Applied ${ago(done.at)}</a>`
+               : `<a class="btn primary" data-apply="${esc(j.id)}" href="${esc(j.url)}" target="_blank" rel="noopener">Apply</a>`}
+        <button class="btn" data-more>Details</button>
+        <button class="btn" data-hide="${esc(j.id)}" aria-label="Hide">✕</button>
+      </div>
+    </article>`;
+  }
+  function renderJobs() {
+    chips();
+    let list = visibleBase().filter(j => state.region === "All" || j.region === state.region);
+    if (state.sort === "new") list = [...list].sort((a, b) => (b.posted || "").localeCompare(a.posted || ""));
+    $("#list").innerHTML = list.length ? list.map(card).join("")
+      : `<div class="empty">No jobs match these filters.<br>New jobs are added every 4 hours.</div>`;
+  }
+
+  // ---------- applied tab ----------
+  const STATUSES = ["Applied", "Interview", "Offer", "Rejected", "No response"];
+  function renderApplied() {
+    const items = Object.entries(applied).sort((a, b) => b[1].at.localeCompare(a[1].at));
+    $("#appliedList").innerHTML = items.length ? items.map(([id, a]) => `
+      <article class="card">
+        <div class="title">${esc(a.job.title)}</div>
+        <div class="company">${esc(a.job.company)} · ${esc(a.job.location)}</div>
+        <div class="meta"><span class="tag">Applied ${new Date(a.at).toLocaleDateString()}</span></div>
+        <div class="actions">
+          <select class="status" data-status="${esc(id)}">${STATUSES.map(s => `<option ${a.status === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+          <a class="btn" style="flex:1" href="${esc(a.job.url)}" target="_blank" rel="noopener">Open posting</a>
+          <button class="btn" data-unapply="${esc(id)}">Undo</button>
+        </div>
+      </article>`).join("")
+      : `<div class="empty">Jobs you tap <b>Apply</b> on show up here, so you can track replies.</div>`;
+  }
+
+  // ---------- profile tab ----------
+  const FIELDS = [
+    ["name", "Full name", "text"], ["email", "Email", "email"], ["phone", "Phone", "tel"],
+    ["linkedin", "LinkedIn URL", "url"], ["github", "GitHub URL", "url"],
+    ["experience", "Total experience", "text"], ["notice", "Notice period", "text"],
+    ["ctc", "Current / expected CTC", "text"], ["location", "Current location", "text"]
+  ];
+  const DEFAULTS = {};
+  function renderProfile() {
+    $("#profileFields").innerHTML = FIELDS.map(([k, l, t]) => `
+      <label for="p-${k}">${l}</label>
+      <div class="field"><input id="p-${k}" type="${t}" data-pf="${k}" value="${esc(profile[k] ?? DEFAULTS[k] ?? "")}" autocomplete="off">
+      <button class="copy" data-copy="${k}">Copy</button></div>`).join("");
+    resumeStatus();
+  }
+  // resume kept in IndexedDB (binary, bigger than localStorage likes)
+  const idb = () => new Promise((res, rej) => {
+    const r = indexedDB.open("jobapp", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("files");
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  async function putResume(file) {
+    const db = await idb();
+    await new Promise((res, rej) => { const tx = db.transaction("files", "readwrite"); tx.objectStore("files").put(file, "resume"); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+  }
+  async function getResume() {
+    try {
+      const db = await idb();
+      return await new Promise(res => { const g = db.transaction("files").objectStore("files").get("resume"); g.onsuccess = () => res(g.result); g.onerror = () => res(null); });
+    } catch { return null; }
+  }
+  async function resumeStatus() {
+    const f = await getResume();
+    $("#resumeState").textContent = f ? `Saved: ${f.name} (${Math.round(f.size / 1024)} KB)` : "No resume added yet.";
+  }
+
+  // ---------- render / nav ----------
+  function render() {
+    const n = data.jobs.length;
+    $("#sub").textContent = n ? `${n} jobs · 0–2 yrs · updated ${ago(data.updated)}` : "No data yet";
+    $("#jobControls").classList.toggle("hidden", state.tab !== "jobs");
+    $("#hTitle").textContent = { jobs: "DevOps Jobs", applied: `Applied (${Object.keys(applied).length})`, profile: "Profile" }[state.tab];
+    for (const t of ["jobs", "applied", "profile"]) $("#tab-" + t).classList.toggle("hidden", state.tab !== t);
+    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === state.tab));
+    if (state.tab === "jobs") renderJobs();
+    if (state.tab === "applied") renderApplied();
+    if (state.tab === "profile") renderProfile();
+  }
+
+  let toastTimer;
+  function toast(msg, btn, fn) {
+    $("#toastMsg").textContent = msg;
+    $("#toastBtn").textContent = btn || "";
+    $("#toastBtn").onclick = () => { fn && fn(); $("#toast").classList.remove("show"); };
+    $("#toast").classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => $("#toast").classList.remove("show"), 4500);
+  }
+
+  document.addEventListener("click", async e => {
+    const t = e.target.closest("[data-region],[data-sort],[data-toggle],[data-apply],[data-more],[data-hide],[data-unapply],[data-copy],nav button,#refresh,#shareResume");
+    if (!t) return;
+    const d = t.dataset;
+    if (d.region) { state.region = d.region; savePrefs(); renderJobs(); }
+    else if (d.sort) { state.sort = d.sort; savePrefs(); renderJobs(); }
+    else if (d.toggle) { state[d.toggle] = !state[d.toggle]; savePrefs(); renderJobs(); }
+    else if (d.apply) {
+      // the link itself opens the employer's apply page; we just log it
+      const j = data.jobs.find(x => x.id === d.apply);
+      applied[j.id] = { job: { title: j.title, company: j.company, location: j.location, url: j.url }, at: new Date().toISOString(), status: "Applied" };
+      store.set("applied", applied);
+      setTimeout(renderJobs, 400);
+      toast(`Marked applied: ${j.company}`, "Undo", () => { delete applied[j.id]; store.set("applied", applied); renderJobs(); });
+    }
+    else if (d.more !== undefined) { const c = t.closest(".card"); c.classList.toggle("open"); t.textContent = c.classList.contains("open") ? "Less" : "Details"; }
+    else if (d.hide) {
+      hidden[d.hide] = true; store.set("hidden", hidden); renderJobs();
+      toast("Job hidden", "Undo", () => { delete hidden[d.hide]; store.set("hidden", hidden); renderJobs(); });
+    }
+    else if (d.unapply) { delete applied[d.unapply]; store.set("applied", applied); render(); }
+    else if (d.copy) {
+      const v = $("#p-" + d.copy).value;
+      try { await navigator.clipboard.writeText(v); toast("Copied " + d.copy); } catch { toast("Copy failed — long-press the field instead"); }
+    }
+    else if (t.dataset.tab) { state.tab = t.dataset.tab; render(); window.scrollTo(0, 0); }
+    else if (t.id === "refresh") load(true);
+    else if (t.id === "shareResume") {
+      const f = await getResume();
+      if (!f) return toast("Choose your resume PDF first");
+      const file = new File([f], f.name || "Resume.pdf", { type: "application/pdf" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: "Resume" }); } catch {}
+      } else { window.open(URL.createObjectURL(file)); }
+    }
+  });
+  document.addEventListener("change", async e => {
+    if (e.target.dataset.status) { applied[e.target.dataset.status].status = e.target.value; store.set("applied", applied); }
+    if (e.target.id === "resumeFile" && e.target.files[0]) {
+      try { await putResume(e.target.files[0]); toast("Resume saved on this iPhone"); } catch { toast("Couldn't save the file"); }
+      resumeStatus();
+    }
+  });
+  document.addEventListener("input", e => {
+    if (e.target.id === "q") { state.q = e.target.value; renderJobs(); }
+    if (e.target.dataset.pf) { profile[e.target.dataset.pf] = e.target.value; store.set("profile", profile); }
+  });
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  load(false);
+})();
+</script>
+</body>
+</html>
