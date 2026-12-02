@@ -305,23 +305,29 @@ def src_smartrecruiters(company):
 LI_HDR = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
                         "(KHTML, like Gecko) Chrome/130.0 Safari/537.36", "Accept-Language": "en-US,en;q=0.9"}
 LI_SEARCHES = (
-    [("India", q, 4) for q in ("devops engineer", "site reliability engineer", "cloud engineer",
-                                "platform engineer", "devsecops", "kubernetes")]
-    + [(loc, "devops engineer", 1) for loc in ("United Arab Emirates", "Singapore", "Germany", "Netherlands",
-                                                "United Kingdom", "Ireland", "Australia")]
+    [("India", q, 2) for q in ("devops engineer", "site reliability engineer", "cloud engineer", "platform engineer")]
+    + [(loc, "devops engineer", 1) for loc in ("United Arab Emirates", "Singapore", "Germany")]
 )
+LI_MAX_DETAILS = 40
 
 
-def get_text(url, headers, timeout=25):
+class RateLimited(Exception):
+    pass
+
+
+def get_text(url, headers, timeout=20):
+    """One short retry on 429, then give up with RateLimited so the caller stops hitting the site."""
     req = urllib.request.Request(url, headers=headers)
-    for i in range(3):
+    for i in range(2):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
-            if e.code != 429 or i == 2:
+            if e.code != 429:
                 raise
-            time.sleep(30 * (i + 1))  # rate limited: back off and retry
+            if i == 1:
+                raise RateLimited()
+            time.sleep(10)
 
 
 def src_linkedin():
@@ -334,9 +340,11 @@ def src_linkedin():
                                              "f_E": "2,3", "sortBy": "DD", "start": p * 10}))
             try:
                 html_ = get_text(url, LI_HDR)
+            except RateLimited:
+                print("[warn] linkedin rate-limited: stopping LinkedIn search for this run", file=sys.stderr)
+                return linkedin_jobs(cards, details=False)
             except Exception as e:
                 print(f"[warn] linkedin {loc}/{q}/{p}: {e}", file=sys.stderr)
-                time.sleep(5)
                 continue
             found = 0
             for c in html_.split("<li>")[1:]:
@@ -353,24 +361,27 @@ def src_linkedin():
             time.sleep(2.5)
             if found < 10:
                 break
-    # fetch descriptions (for experience + skill matching) only for relevant titles
+    return linkedin_jobs(cards, details=True)
+
+
+def linkedin_jobs(cards, details):
+    """Fetch descriptions (for experience + skill matching) for relevant titles, until rate-limited."""
     out, fetched = [], 0
     for jid, c in cards.items():
         if not TITLE_INCLUDE.search(c["title"]) or TITLE_EXCLUDE.search(c["title"]):
             continue
         desc = ""
-        fetched += 1
-        if fetched > 90:  # cap detail requests to stay under LinkedIn's rate limit
-            out.append(job("LinkedIn", c["title"], c["company"], c["location"],
-                           f"https://www.linkedin.com/jobs/view/{jid}", c["date"], "", skills_text=c["title"]))
-            continue
-        try:
-            page = get_text(f"https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{jid}", LI_HDR)
-            m = re.search(r'show-more-less-html__markup[^>]*>(.*?)</div>', page, re.S)
-            desc = m.group(1) if m else ""
-            time.sleep(2)
-        except Exception:
-            time.sleep(4)
+        if details and fetched < LI_MAX_DETAILS:
+            fetched += 1
+            try:
+                page = get_text(f"https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{jid}", LI_HDR)
+                m = re.search(r'show-more-less-html__markup[^>]*>(.*?)</div>', page, re.S)
+                desc = m.group(1) if m else ""
+                time.sleep(2)
+            except RateLimited:
+                details = False  # stop detail requests; keep the rest with title-only info
+            except Exception:
+                pass
         out.append(job("LinkedIn", c["title"], c["company"], c["location"],
                        f"https://www.linkedin.com/jobs/view/{jid}", c["date"], desc,
                        skills_text=None if desc else c["title"]))
@@ -523,9 +534,24 @@ def process(raw):
     return out
 
 
+def carry_over(jobs, source="LinkedIn"):
+    """Keep earlier runs' LinkedIn jobs (still < MAX_AGE_DAYS) so a rate-limited run doesn't drop them."""
+    try:
+        with open(OUT) as f:
+            old = json.load(f).get("jobs", [])
+    except Exception:
+        return jobs
+    now = dt.datetime.now(dt.timezone.utc)
+    have = {j["id"] for j in jobs}
+    kept = [j for j in old if j.get("source") == source and j["id"] not in have and j.get("posted")
+            and (now - dt.datetime.fromisoformat(j["posted"])).days <= MAX_AGE_DAYS]
+    return jobs + kept
+
+
 def main():
     raw, status = all_sources()
-    jobs = process(raw)
+    jobs = carry_over(process(raw))
+    jobs.sort(key=lambda x: (x["posted"] or "", x["score"]), reverse=True)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w") as f:
         json.dump({"updated": dt.datetime.now(dt.timezone.utc).isoformat(), "count": len(jobs),

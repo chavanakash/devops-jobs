@@ -29,6 +29,7 @@ jobs:
           # Optional: free key from https://developer.adzuna.com adds many more India jobs
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+        timeout-minutes: 15
         run: python scripts/fetch_jobs.py
       - name: Commit updated jobs.json
         run: |
